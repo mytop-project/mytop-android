@@ -2,6 +2,7 @@ package io.github.bi0shacker001.aria2engine
 
 import dev.droidtop.shared.downloads.DownloadKind
 import dev.droidtop.shared.downloads.DownloadRequest
+import dev.droidtop.shared.downloads.DownloadStatus
 import dev.droidtop.shared.downloads.EngineConfig
 import dev.droidtop.shared.downloads.EngineEvent
 
