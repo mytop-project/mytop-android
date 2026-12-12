@@ -1,4 +1,5 @@
 plugins {
-    id("com.android.library") version "8.13.1" apply false
-    id("org.jetbrains.kotlin.android") version "2.2.21" apply false
+    // AGP 9 compiles Kotlin itself (built-in Kotlin), so there is no kotlin-android plugin: the same build file works
+    // standalone and as a project inside OniiDroid and Enginehost, which are on AGP 9 too.
+    id("com.android.library") version "9.5.2" apply false
 }

@@ -1,6 +1,5 @@
 plugins {
     id("com.android.library")
-    id("org.jetbrains.kotlin.android")
     `maven-publish`
 }
 
@@ -10,7 +9,7 @@ val prefixRoot = (findProperty("aria2Prefix") as String?)?.let { rootProject.fil
 
 android {
     namespace = "io.github.bi0shacker001.aria2engine"
-    compileSdk = 35
+    compileSdk { version = release(36) }
     // The NDK on the machine: GitHub's runners set ANDROID_NDK_LATEST_HOME, a local build ANDROID_NDK_HOME. AGP wants
     // its version named too, so it is read from the NDK's own source.properties.
     (System.getenv("ANDROID_NDK_HOME") ?: System.getenv("ANDROID_NDK_LATEST_HOME"))?.let { path ->
@@ -48,12 +47,13 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 
-    // mytop-downloads's neutral sources, compiled in as a source include (the kotlin-android plugin compiles .kt files in java source dirs).
-    sourceSets.getByName("main").java.srcDir("../vendor/mytop-downloads/downloads/src/main/kotlin")
+    // mytop-downloads's neutral sources, compiled in as a source include.
+    sourceSets {
+        getByName("main") {
+            kotlin.srcDir("../vendor/mytop-downloads/downloads/src/main/kotlin")
+        }
+    }
 
     publishing {
         singleVariant("release")
@@ -79,3 +79,5 @@ publishing {
         }
     }
 }
+
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
