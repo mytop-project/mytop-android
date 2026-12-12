@@ -52,6 +52,9 @@ android {
         jvmTarget = "17"
     }
 
+    // mytop-downloads's neutral sources, compiled in as a source include (the kotlin-android plugin compiles .kt files in java source dirs).
+    sourceSets.getByName("main").java.srcDir("../vendor/mytop-downloads/downloads/src/main/kotlin")
+
     publishing {
         singleVariant("release")
     }

@@ -1,5 +1,12 @@
 package io.github.bi0shacker001.aria2engine
 
+import dev.droidtop.shared.downloads.DownloadEngineControl
+import dev.droidtop.shared.downloads.DownloadKind
+import dev.droidtop.shared.downloads.DownloadRequest
+import dev.droidtop.shared.downloads.DownloadStatus
+import dev.droidtop.shared.downloads.EngineConfig
+import dev.droidtop.shared.downloads.EngineEvent
+import dev.droidtop.shared.downloads.UserAgent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -45,7 +52,7 @@ class DownloadEngine(
      * mirror is an address no host checked (docs/design.md, "Network"). A test against a server on the runner turns it on.
      */
     private val localNetwork: Boolean = false,
-) {
+) : DownloadEngineControl {
     private var engine: IEngine? = null
     private var connection: ServiceConnection? = null
     private val _events = MutableSharedFlow<Pair<EngineEvent, String>>(extraBufferCapacity = 256)
@@ -161,7 +168,7 @@ class DownloadEngine(
      * Adds [request]; returns its gid. An HTTP(S) or FTP download reports the sanitized WebView user agent unless its
      * options carry their own; a torrent, a magnet or a Metalink keeps aria2's own identity (UserAgent).
      */
-    fun add(request: DownloadRequest): String {
+    override fun add(request: DownloadRequest): String {
         val options = UserAgent.optionsFor(request.effectiveKind, request.options, userAgent())
         // The engine cannot make its download's folder: aria2 makes a missing one parent by parent from the top, and the
         // broker answers only the engine's own folder, not "/aria2" above it (stat /aria2, then mkdir /aria2: refused,
@@ -183,11 +190,11 @@ class DownloadEngine(
         return "${EngineConfig.VIRTUAL_ROOT}/.meta/$name"
     }
 
-    fun pause(gid: String, force: Boolean = false): Int = remote().pause(gid, force)
-    fun resume(gid: String): Int = remote().unpause(gid)
-    fun remove(gid: String, force: Boolean = false): Int = remote().remove(gid, force)
-    fun changeOption(gid: String, options: Map<String, String>): Int = remote().changeOption(gid, options.keys.toTypedArray(), options.values.toTypedArray())
-    fun changeGlobalOption(options: Map<String, String>): Int = remote().changeGlobalOption(options.keys.toTypedArray(), options.values.toTypedArray())
+    override fun pause(gid: String, force: Boolean): Int = remote().pause(gid, force)
+    override fun resume(gid: String): Int = remote().unpause(gid)
+    override fun remove(gid: String, force: Boolean): Int = remote().remove(gid, force)
+    override fun changeOption(gid: String, options: Map<String, String>): Int = remote().changeOption(gid, options.keys.toTypedArray(), options.values.toTypedArray())
+    override fun changeGlobalOption(options: Map<String, String>): Int = remote().changeGlobalOption(options.keys.toTypedArray(), options.values.toTypedArray())
 
     /** Bytes per second across every download, 0 for no limit. */
     fun setGlobalLimits(downloadBytesPerSecond: Long = 0, uploadBytesPerSecond: Long = 0, concurrent: Int? = null): Int =
@@ -210,10 +217,10 @@ class DownloadEngine(
 
     fun revokeLocal(address: java.net.InetAddress, port: Int) = EngineBroker.revokeLocal(address, port)
 
-    fun status(gid: String): DownloadStatus? = remote().status(gid)?.let { DownloadStatus.parse(gid, it, ::realPath) }
+    override fun status(gid: String): DownloadStatus? = remote().status(gid)?.let { parseDownloadStatus(gid, it, ::realPath) }
 
     /** Every active, waiting or paused download. */
-    fun active(): List<String> = remote().active().split(',').filter { it.isNotEmpty() }
+    override fun active(): List<String> = remote().active().split(',').filter { it.isNotEmpty() }
 
     /** A path the engine reported, as the host's own; a path outside the engine's folder comes back unchanged. */
     fun realPath(path: String): String =

@@ -1,5 +1,10 @@
 package io.github.bi0shacker001.aria2engine
 
+import dev.droidtop.shared.downloads.DownloadKind
+import dev.droidtop.shared.downloads.DownloadRequest
+import dev.droidtop.shared.downloads.EngineConfig
+import dev.droidtop.shared.downloads.EngineEvent
+
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities

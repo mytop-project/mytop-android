@@ -1,5 +1,6 @@
 package io.github.bi0shacker001.aria2engine
 
+import dev.droidtop.shared.downloads.EngineConfig
 import android.os.ParcelFileDescriptor
 
 /** The host's sandbox broker for the engine process (native/broker/broker_jni.c), in the host's main process. */

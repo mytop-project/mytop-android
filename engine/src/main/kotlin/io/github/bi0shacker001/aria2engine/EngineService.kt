@@ -1,5 +1,6 @@
 package io.github.bi0shacker001.aria2engine
 
+import dev.droidtop.shared.downloads.EngineConfig
 import android.app.Service
 import android.content.Intent
 import android.os.Binder
