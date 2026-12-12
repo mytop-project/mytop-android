@@ -35,7 +35,8 @@ android {
     externalNativeBuild {
         cmake {
             path = file("../native/CMakeLists.txt")
-            version = "3.22.1"
+            // A program that builds with the CMake on its PATH sets aria2CmakeFromPath=true and skips the SDK's pinned one.
+            if (findProperty("aria2CmakeFromPath") != "true") version = "3.22.1"
         }
     }
 
