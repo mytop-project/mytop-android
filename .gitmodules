@@ -4,3 +4,7 @@
 [submodule "vendor/mytop-downloads"]
 	path = vendor/mytop-downloads
 	url = https://github.com/mytop-project/mytop-downloads
+[submodule "vendor/aniki-dl"]
+	path = vendor/aniki-dl
+	url = https://github.com/mytop-project/aniki-dl
+	branch = droidtop

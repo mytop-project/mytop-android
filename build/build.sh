@@ -5,8 +5,9 @@
 #
 # Needs ANDROID_NDK_HOME (or ANDROID_NDK_LATEST_HOME, as GitHub's runners set). Produces <out-dir>/prefix with
 # lib/libaria2.a, include/aria2/aria2.h, OpenSSL's and expat's static libraries, and bin/aria2c. Every upstream
-# source is checked against vendor/SOURCES before it is used; aria2 is built from its release tarball as shipped,
-# with its own configure (no file of it is edited).
+# source is checked against vendor/SOURCES before it is used. aria2's code is vendor/aniki-dl, our fork of it, a git
+# submodule pinned to a commit: it is copied out of the tree, its configure is generated with autoreconf, and nothing
+# in the submodule itself is edited. Needs autoconf, automake, libtool, gettext (autopoint) and pkg-config.
 set -euo pipefail
 
 abi="$1"
@@ -82,13 +83,15 @@ expat_dir="$(unpack "$(source_archive expat)")"
 
 # --- aria2: libaria2 (static) and aria2c. No c-ares: names resolve with getaddrinfo, which the sandbox's broker
 # serves through netd (docs/design.md, "Network"). No sqlite: cookies come as headers, not browser files.
-aria2_dir="$(unpack "$(source_archive aria2)")"
+aria2_dir="$work/aniki-dl"
+[ -f "$here/vendor/aniki-dl/configure.ac" ] || { echo "vendor/aniki-dl is empty: git submodule update --init" >&2; exit 1; }
+rm -rf "$aria2_dir"
+mkdir -p "$aria2_dir"
+# A copy without .git, so generating configure leaves the submodule as it was pinned.
+git -C "$here/vendor/aniki-dl" archive HEAD | tar -x -C "$aria2_dir"
 (
   cd "$aria2_dir"
-  # Our changes to aria2, each a patch in vendor/patches named after the tarball it applies to (vendor/SOURCES).
-  for p in "$here"/vendor/patches/aria2-1.37.0-*.patch; do
-    patch -p1 --forward --quiet < "$p"
-  done
+  autoreconf -i >"$out/aria2-autoreconf.log" 2>&1 || { tail -40 "$out/aria2-autoreconf.log"; exit 1; }
   ./configure --host="$triple" --build=x86_64-pc-linux-gnu --prefix="$prefix" \
     --enable-libaria2 --enable-static --disable-shared --disable-nls \
     --with-openssl --without-gnutls --without-libnettle --without-libgmp --without-libgcrypt \

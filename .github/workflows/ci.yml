@@ -34,6 +34,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
+      - name: Install what generating aria2's configure needs
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends autoconf automake libtool gettext autopoint pkg-config
       - name: Build libaria2
         run: build/build.sh ${{ matrix.abi }} out/${{ matrix.abi }}
       - name: Build the smoke test
@@ -47,6 +49,7 @@ jobs:
             out/${{ matrix.abi }}/prefix/lib/pkgconfig
             out/${{ matrix.abi }}/prefix/bin/aria2c
             out/${{ matrix.abi }}/engine_smoke
+            out/${{ matrix.abi }}/aria2-autoreconf.log
             out/${{ matrix.abi }}/aria2-configure.log
           if-no-files-found: error
 

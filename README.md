@@ -18,5 +18,5 @@ Build one ABI (needs the NDK in `ANDROID_NDK_HOME`):
 
 ## Licence
 
-GPL-3.0-or-later (see LICENSE). aria2, vendored unmodified in `vendor/`, is GPL-2.0-or-later with an exception
+GPL-3.0-or-later (see LICENSE). aria2, as aniki-dl (`vendor/aniki-dl`, our modified fork: github.com/mytop-project/aniki-dl), is GPL-2.0-or-later with an exception
 for linking OpenSSL; OpenSSL is Apache-2.0; expat is MIT.

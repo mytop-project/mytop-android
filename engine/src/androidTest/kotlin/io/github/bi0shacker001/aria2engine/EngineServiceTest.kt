@@ -149,7 +149,7 @@ class EngineServiceTest(private val androidIsolation: Boolean) {
 
     @Test
     fun aByteRangeIsItsOwnFileOfExactlyThoseBytes() {
-        // vendor/patches/aria2-1.37.0-byte-range.patch: a store's file that is a range of one big remote file (GOG's
+        // vendor/aniki-dl's byte-range commit: a store's file that is a range of one big remote file (GOG's
         // Gen 1 main.bin). The whole file first, to cut the expected bytes from.
         val whole = File(completes(DownloadRequest(DownloadKind.URI, uris = listOf("$serverBase/blob.bin"), options = mapOf("dir" to "${EngineConfig.VIRTUAL_ROOT}/job11"))).files.single().path)
         val start = 1_000_003L

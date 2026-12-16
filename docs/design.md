@@ -10,7 +10,7 @@ docs/SPEC.md 12a "One download engine" and docs/plugin-api.md 5.7).
 
 ## Layers
 
-1. **libaria2**, from aria2's release tarball as shipped (`vendor/`, never edited), cross-compiled with the NDK
+1. **libaria2**, from `vendor/aniki-dl`, our fork of aria2 (a submodule, never edited in place), cross-compiled with the NDK
    for arm64-v8a and x86_64 against OpenSSL, expat and the NDK's zlib (`build/build.sh`).
 2. **The engine service** (`EngineService`, `:aria2`, `android:isolatedProcess`): it confines itself to the
    host's broker with the sandbox library's lockdown (bi0shacker001/sandbox, `vendor/sandbox`), then runs one
@@ -111,18 +111,21 @@ droidtop asks a dozen times per chunk, and as warnings those flooded logcat (Dro
 - **A start that fails** after the lockdown ends the engine's process, since the lockdown holds for its life:
   the host's next start binds a fresh one.
 - **Defaults:** torrents don't seed (`seed-time=0`) unless the host asks, and files are not preallocated.
-- **`byte-range=START-END`** (ours, not upstream's; `vendor/patches/aria2-1.37.0-byte-range.patch`): one download is
+- **`byte-range=START-END`** (ours, not upstream's; a commit in `vendor/aniki-dl`): one download is
   the bytes START to END (inclusive) of a remote HTTP(S) file, for a store whose files are ranges of one big file
   (GOG's Gen 1 `main.bin`). Every request asks for its part of that range, including the first, which upstream sends
   without a Range; only a `206` whose Content-Range is exactly that part is taken, so a server that ignores the range
   fails the download (aria2's "cannot resume", 8) rather than writing the whole file; and the download's length is the
   range's. A resume asks for the rest of the range. Use it with `split=1`.
 
-## Patches to aria2
+## aria2 is aniki-dl
 
-aria2 is vendored as its release tarball, checked against its digest (`vendor/SOURCES`). What this repository changes
-in it is a patch per change in `vendor/patches`, named after the tarball it applies to, which `build/build.sh` applies
-after unpacking; nothing else edits aria2's source. A new aria2 release means checking each patch still applies.
+aria2's code is `vendor/aniki-dl`: [mytop-project/aniki-dl](https://github.com/mytop-project/aniki-dl), our fork of aria2,
+an independent, modified project (it is not aria2 and its authors do not endorse it; see its README and NOTICE), pinned
+here as a git submodule on its `droidtop` branch, which starts at aria2's `release-1.37.0`. Our changes to aria2 are
+commits there, not patches here: `git log release-1.37.0..droidtop` in that repository. `build/build.sh` copies the
+pinned tree out of the submodule, runs `autoreconf -i` on the copy and builds it; nothing edits the submodule's files.
+openssl and expat are unmodified release tarballs pinned by digest in `vendor/SOURCES`.
 
 ## Identity
 
