@@ -1,0 +1,36 @@
+# Weekly: say so in an issue when a library pinned in vendor/SOURCES has a newer release. It opens an issue and
+# changes nothing; the pin moves as a commit with the new SHA-256 taken from the project's release assets.
+# openssl is checked inside its pinned minor line (3.5.x, a long-term line); a new minor line is a decision, not a bump.
+name: Library watch
+on:
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare the pins with the latest releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          report=""
+          pin() { awk -v n="$1" '$1==n {print $2}' vendor/SOURCES; }
+          o_pin=$(pin openssl); e_pin=$(pin expat)
+          line=${o_pin%.*}
+          o_new=$(gh api --paginate repos/openssl/openssl/tags --jq '.[].name' | sed -n "s/^openssl-\\(${line//./\\.}\\.[0-9]*\\)\$/\\1/p" | sort -V | tail -1)
+          e_new=$(gh api --paginate repos/libexpat/libexpat/tags --jq '.[].name' | sed -n 's/^R_\([0-9]*\)_\([0-9]*\)_\([0-9]*\)$/\1.\2.\3/p' | sort -V | tail -1)
+          echo "openssl pin=$o_pin latest=$o_new; expat pin=$e_pin latest=$e_new"
+          newer() { [ -n "$2" ] && [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" = "$2" ]; }
+          if newer "$o_pin" "$o_new"; then report="$report- openssl $o_pin is pinned; $o_new is out on the same line.\n"; fi
+          if newer "$e_pin" "$e_new"; then report="$report- expat $e_pin is pinned; $e_new is out.\n"; fi
+          [ -n "$report" ] || exit 0
+          title="Pinned libraries have newer releases"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          [ -z "$open" ] || exit 0
+          gh issue create --title "$title" --body "$(printf "$report")"
