@@ -199,4 +199,77 @@ class EngineServiceTest(private val androidIsolation: Boolean) {
         val status = completes(DownloadRequest(DownloadKind.URI, uris = listOf("$serverBase/blob.bin"), options = mapOf("dir" to context.filesDir.path)))
         assertTrue(status.files.single().path.startsWith(root.path))
     }
+
+    /** A 1.3 MiB file of a pattern in [folder] of the engine's folder (the engine reads it as /aria2/downloads/<folder>/up.bin). */
+    private fun sourceFile(folder: String): File =
+        File(root, "$folder/up.bin").also { file ->
+            file.parentFile!!.mkdirs()
+            file.writeBytes(ByteArray(1_300_000) { (it * 31 + it / 251).toByte() })
+        }
+
+    private fun upload(method: String, path: String, folder: String): DownloadStatus =
+        completes(
+            DownloadRequest(
+                DownloadKind.URI,
+                uris = listOf("$serverBase/$path"),
+                options = mapOf(
+                    "dir" to "${EngineConfig.VIRTUAL_ROOT}/$folder",
+                    "out" to "answer.txt",
+                    "split" to "1",
+                    "max-connection-per-server" to "1",
+                    "max-tries" to "1",
+                    "upload-method" to method,
+                    "upload-file" to "${EngineConfig.VIRTUAL_ROOT}/$folder/up.bin",
+                ),
+            ),
+        )
+
+    @Test
+    fun aFileIsSentAsTheRawBodyOfAPutAndTheAnswerIsSaved() {
+        val source = sourceFile("job20")
+        val status = upload("PUT", "put/one", "job20")
+        assertEquals("complete", status.state)
+        // build/range-server.py answers with what it received: the method, the length and the SHA-256 of the body.
+        assertEquals("PUT ${source.length()} ${sha256(source)}", File(root, "job20/answer.txt").readText())
+    }
+
+    @Test
+    fun aFileIsSentAsTheRawBodyOfAPost() {
+        val source = sourceFile("job21")
+        val status = upload("POST", "post/one", "job21")
+        assertEquals("complete", status.state)
+        assertEquals("POST ${source.length()} ${sha256(source)}", File(root, "job21/answer.txt").readText())
+    }
+
+    @Test
+    fun anAnswerWithNoBodyIsASuccess() {
+        sourceFile("job22")
+        val status = upload("PUT", "empty/one", "job22")
+        assertEquals("complete", status.state)
+    }
+
+    @Test
+    fun aServerErrorFailsTheUpload() {
+        sourceFile("job23")
+        val status = upload("PUT", "fail/one", "job23")
+        assertEquals("error", status.state)
+    }
+
+    @Test
+    fun anUploadFileOutsideTheEnginesFolderIsNotSent() {
+        val outside = File(context.filesDir, "outside.bin").also { it.writeBytes(ByteArray(1000)) }
+        val status = completes(
+            DownloadRequest(
+                DownloadKind.URI,
+                uris = listOf("$serverBase/put/one"),
+                options = mapOf(
+                    "dir" to "${EngineConfig.VIRTUAL_ROOT}/job24", "out" to "answer.txt", "split" to "1", "max-tries" to "1",
+                    "upload-method" to "PUT", "upload-file" to outside.path,
+                ),
+            ),
+        )
+        // The option is dropped (EngineConfig), so this is an ordinary GET of /put/one, which the server does not have.
+        assertEquals("error", status.state)
+        outside.delete()
+    }
 }

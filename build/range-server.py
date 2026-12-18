@@ -3,7 +3,7 @@
 
     build/range-server.py <folder> <port>
 
-Serves the files of <folder> with GET and HEAD:
+Serves the files of <folder> with GET and HEAD (and takes PUT and POST uploads, see take()):
 - Every answer carries Accept-Ranges, a strong ETag and Last-Modified.
 - A single "Range: bytes=" range (a-b, a- or -n) gets 206 with Content-Range. A range past the end gets 416, as
   does a range the server cannot read; a request with no range gets the whole file.
@@ -40,6 +40,47 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self.answer(body=True)
+
+    def do_PUT(self):
+        self.take("PUT")
+
+    def do_POST(self):
+        self.take("POST")
+
+    def take(self, method):
+        """An upload: the raw body is read whole and the answer says what arrived, so a test can compare.
+
+        /put/... and /post/... answer 200 with "<method> <length> <sha256>" as the body (the method must match the
+        path); /empty/... answers 204 with no body; /fail/... answers 500 after reading the body.
+        """
+        length = int(self.headers.get("Content-Length", "-1"))
+        kind = self.path.split("/")[1] if self.path.count("/") else ""
+        if length < 0 or self.headers.get("Content-Type", "").startswith("multipart/"):
+            self.send_error(400)
+            return
+        digest = hashlib.sha256()
+        left = length
+        while left > 0:
+            chunk = self.rfile.read(min(64 * 1024, left))
+            if not chunk:
+                break
+            digest.update(chunk)
+            left -= len(chunk)
+        if kind == "fail":
+            self.send_response(500)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        elif kind == "empty":
+            self.send_response(204)
+            self.end_headers()
+        elif kind == method.lower():
+            text = ("%s %d %s" % (method, length, digest.hexdigest())).encode("ascii")
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(text)))
+            self.end_headers()
+            self.wfile.write(text)
+        else:
+            self.send_error(405)
 
     def resolve(self):
         path = self.path.split("?", 1)[0]
