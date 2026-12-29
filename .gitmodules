@@ -3,7 +3,7 @@
 	url = https://github.com/bi0shacker001/sandbox
 [submodule "vendor/mytop-downloads"]
 	path = vendor/mytop-downloads
-	url = https://github.com/mytop-project/mytop-downloads
+	url = ../mytop-downloads.git
 [submodule "vendor/aniki-dl"]
 	path = vendor/aniki-dl
 	url = https://github.com/mytop-project/aniki-dl
